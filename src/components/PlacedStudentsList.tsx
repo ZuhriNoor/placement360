@@ -1,183 +1,224 @@
-
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Linkedin, User, Briefcase, GraduationCap, Banknote } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getInitials } from "@/lib/review-utils";
+import {
+  Banknote,
+  Briefcase,
+  GraduationCap,
+  Linkedin,
+  Users,
+} from "lucide-react";
 
 type PlacedStudent = {
-    id: string;
-    student_name: string;
-    batch: string;
-    linkedin_url: string | null;
-    role: string | null;
-    package: string | null;
-    img_url: string | null;
+  id: string;
+  student_name: string;
+  batch: string;
+  linkedin_url: string | null;
+  role: string | null;
+  package: string | null;
+  img_url?: string | null;
 };
 
 interface PlacedStudentsListProps {
-    companyId: string;
+  companyId: string;
 }
 
 export const PlacedStudentsList = ({ companyId }: PlacedStudentsListProps) => {
-    const [students, setStudents] = useState<PlacedStudent[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [selectedStudent, setSelectedStudent] = useState<PlacedStudent | null>(null);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [students, setStudents] = useState<PlacedStudent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedStudent, setSelectedStudent] = useState<PlacedStudent | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-    useEffect(() => {
-        const fetchStudents = async () => {
-            if (!companyId) return;
+  useEffect(() => {
+    let cancelled = false;
 
-            const { data, error } = await supabase
-                .from("placed_students")
-                .select("*")
-                .eq("company_id", companyId)
-                .order("batch", { ascending: false });
+    const fetchStudents = async () => {
+      if (!companyId) {
+        setLoading(false);
+        return;
+      }
 
-            if (error) {
-                console.error("Error fetching placed students:", error);
-            } else if (data) {
-                setStudents(data as any);
-            }
-            setLoading(false);
-        };
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("placed_students")
+        .select("*")
+        .eq("company_id", companyId)
+        .order("batch", { ascending: false });
 
-        fetchStudents();
-    }, [companyId]);
+      if (cancelled) return;
 
-    const handleStudentClick = (student: PlacedStudent) => {
-        setSelectedStudent(student);
-        setIsDialogOpen(true);
+      if (error) {
+        console.error("Error fetching placed students:", error);
+      } else if (data) {
+        setStudents(data);
+      }
+      setLoading(false);
     };
 
-    if (loading) {
-        return (
-            <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    fetchStudents();
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId]);
+
+  const openStudent = (student: PlacedStudent) => {
+    setSelectedStudent(student);
+    setIsDialogOpen(true);
+  };
+
+  return (
+    <section className="space-y-4" aria-labelledby="placed-students-heading">
+      <div className="flex items-center gap-2.5">
+        <h2 id="placed-students-heading" className="text-xl font-bold tracking-tight md:text-2xl">
+          Placed Students
+        </h2>
+        {!loading && (
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-primary">
+            {students.length}
+          </span>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
+              <Skeleton className="h-12 w-12 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-3 w-24" />
+              </div>
             </div>
-        );
-    }
-
-    if (students.length === 0) {
-        return null;
-    }
-
-    return (
-        <div className="space-y-6 mt-12">
-            <div className="flex items-center gap-2">
-                <h3 className="text-2xl font-bold">Placed Students</h3>
-                <span className="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full font-bold">
-                    {students.length}
-                </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {students.map((student) => (
-                    <Card
-                        key={student.id}
-                        className="card-glow border-primary/10 hover:border-primary/30 transition-all cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleStudentClick(student)}
-                    >
-                        <CardContent className="p-5">
-                            <div className="flex items-start gap-4">
-                                <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 border border-border overflow-hidden">
-                                    {student.img_url ? (
-                                        <img src={student.img_url} alt={student.student_name} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <User className="w-6 h-6 text-muted-foreground" />
-                                    )}
-                                </div>
-
-                                <div className="flex-1 min-w-0">
-                                    <h4 className="font-bold text-lg truncate">{student.student_name}</h4>
-                                    <div className="text-sm text-muted-foreground space-y-1 mt-1">
-                                        <div className="flex items-center gap-2">
-                                            <GraduationCap className="w-3 h-3" />
-                                            <span>Batch {student.batch}</span>
-                                        </div>
-                                        {student.role && (
-                                            <div className="flex items-center gap-2">
-                                                <Briefcase className="w-3 h-3" />
-                                                <span className="truncate">{student.role}</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Student Details</DialogTitle>
-                        <DialogDescription>
-                            Information about the placed student.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    {selectedStudent && (
-                        <div className="flex flex-col items-center space-y-6 py-4">
-                            <Avatar className="w-24 h-24 border-2 border-primary/20">
-                                <AvatarImage src={selectedStudent.img_url || ""} alt={selectedStudent.student_name} />
-                                <AvatarFallback className="text-2xl bg-secondary">
-                                    {selectedStudent.student_name.charAt(0)}
-                                </AvatarFallback>
-                            </Avatar>
-
-                            <div className="text-center space-y-1">
-                                <h2 className="text-2xl font-bold">{selectedStudent.student_name}</h2>
-                                <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                                    <GraduationCap className="w-4 h-4" />
-                                    <span>Batch {selectedStudent.batch}</span>
-                                </div>
-                            </div>
-
-                            <div className="w-full grid gap-3">
-                                {selectedStudent.role && (
-                                    <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50 border">
-                                        <Briefcase className="w-5 h-5 text-primary" />
-                                        <div>
-                                            <p className="text-xs text-muted-foreground font-medium">Role</p>
-                                            <p className="font-semibold">{selectedStudent.role}</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {selectedStudent.package && (
-                                    <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50 border">
-                                        <Banknote className="w-5 h-5 text-primary" />
-                                        <div>
-                                            <p className="text-xs text-muted-foreground font-medium">Package</p>
-                                            <p className="font-semibold">{selectedStudent.package}</p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {selectedStudent.linkedin_url && (
-                                    <a
-                                        href={selectedStudent.linkedin_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="w-full"
-                                    >
-                                        <Button className="w-full gap-2 neon-border" variant="outline">
-                                            <Linkedin className="w-4 h-4 text-[#0077b5]" />
-                                            View LinkedIn Profile
-                                        </Button>
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
+          ))}
         </div>
-    );
-};
+      ) : students.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card/40 px-4 py-10 text-center">
+          <Users className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">
+            No placed students have been added for this company yet.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          {students.map((student) => (
+            <button
+              key={student.id}
+              type="button"
+              onClick={() => openStudent(student)}
+              className="group w-full rounded-xl border border-border bg-card p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card-hover hover:shadow-[0_12px_30px_-18px_hsl(var(--primary)/0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:p-5"
+            >
+              <div className="flex items-start gap-3.5 sm:gap-4">
+                <Avatar className="h-12 w-12 shrink-0 border border-border">
+                  <AvatarImage src={student.img_url || undefined} alt={student.student_name} />
+                  <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
+                    {getInitials(student.student_name)}
+                  </AvatarFallback>
+                </Avatar>
 
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-semibold transition-colors group-hover:text-primary">
+                    {student.student_name}
+                  </h3>
+                  <div className="mt-1.5 space-y-1 text-xs text-muted-foreground sm:text-sm">
+                    <div className="flex items-center gap-2">
+                      <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Batch {student.batch}</span>
+                    </div>
+                    {student.role && (
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{student.role}</span>
+                      </div>
+                    )}
+                    {student.package && (
+                      <div className="flex items-center gap-2 font-medium text-primary">
+                        <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{student.package}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Student Details</DialogTitle>
+            <DialogDescription>
+              Placement information for this student.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedStudent && (
+            <div className="flex flex-col items-center gap-5 py-2">
+              <Avatar className="h-20 w-20 border-2 border-primary/20">
+                <AvatarImage src={selectedStudent.img_url || undefined} alt={selectedStudent.student_name} />
+                <AvatarFallback className="bg-primary/10 text-xl font-bold text-primary">
+                  {getInitials(selectedStudent.student_name)}
+                </AvatarFallback>
+              </Avatar>
+
+              <div className="space-y-1 text-center">
+                <h3 className="text-xl font-bold">{selectedStudent.student_name}</h3>
+                <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                  Batch {selectedStudent.batch}
+                </p>
+              </div>
+
+              <div className="grid w-full gap-2.5">
+                {selectedStudent.role && (
+                  <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/50 p-3">
+                    <Briefcase className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">Role</p>
+                      <p className="truncate text-sm font-semibold">{selectedStudent.role}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedStudent.package && (
+                  <div className="flex items-center gap-3 rounded-lg border border-border bg-secondary/50 p-3">
+                    <Banknote className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">Package</p>
+                      <p className="truncate text-sm font-semibold">{selectedStudent.package}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedStudent.linkedin_url && (
+                  <Button asChild variant="outline" className="mt-1 w-full gap-2 border-border hover:border-primary/50">
+                    <a
+                      href={selectedStudent.linkedin_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Linkedin className="h-4 w-4" aria-hidden="true" />
+                      View LinkedIn Profile
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+};

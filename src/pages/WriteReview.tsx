@@ -1,69 +1,105 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Briefcase, ArrowRight, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  GraduationCap,
+} from "lucide-react";
 import { Navbar } from "@/components/Navbar";
-import { useAuth } from "@/contexts/AuthContext";
+
+const options = [
+  {
+    type: "placement",
+    to: "/write/placement",
+    title: "Placement Process Review",
+    description:
+      "Detail the assessment tests, coding rounds, and interviews you went through to help others prepare effectively.",
+    points: ["Company and role details", "Round-by-round timeline", "Difficulty and preparation tips"],
+    icon: GraduationCap,
+  },
+  {
+    type: "work",
+    to: "/write/work",
+    title: "Work Experience Review",
+    description:
+      "Describe your role, work-life balance, learning opportunities, and the overall company culture.",
+    points: ["Job title and duration", "Work-life balance ratings", "Pros, cons, and growth"],
+    icon: Briefcase,
+  },
+];
 
 const WriteReview = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-    }
-  }, [user, navigate]);
+  const [searchParams] = useSearchParams();
+  const companySlug = searchParams.get("company");
+  const suffix = companySlug ? `?company=${encodeURIComponent(companySlug)}` : "";
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="container mx-auto px-4 py-6">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <Button variant="ghost" onClick={() => navigate(-1)} className="neon-border">
-            <ArrowLeft className="w-4 h-4 mr-2" />
+      <main className="container mx-auto py-8 md:py-10">
+        <div className="mx-auto max-w-4xl space-y-8">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(-1)}
+            className="gap-2 border-border hover:border-primary/50"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </Button>
-          <div className="text-center space-y-4">
-            <h2 className="text-2xl md:text-4xl font-bold">Share Your Experience</h2>
-            <p className="textlg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Your insights help the community grow. Choose the type of review you'd like to submit.
+
+          <div className="space-y-2 text-center">
+            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+              Share Your Experience
+            </h1>
+            <p className="mx-auto max-w-2xl text-sm text-muted-foreground md:text-base">
+              Your insights help the community grow. Choose the type of review you
+              want to submit.
             </p>
           </div>
 
-          {/* Review Type Cards */}
-          <div className="grid md:grid-cols-2 gap-6 md:gap-8">
-            <div className="bg-card border border-border rounded-lg p-8 card-glow animated-border animate-border-beam">
-              <h3 className="text-xl md:text-2xl font-bold mb-3">Placement Process Review</h3>
-              <p className="text-muted-foreground mb-4 text-sm md:text-md">
-                Share your interview and assessment experience.
-              </p>
-              <p className="text-sm text-muted-foreground mb-6">
-                Detail the assessment tests, coding rounds, and interviews you went through. Your review will help others prepare effectively.
-              </p>
-              <Link to="/write/placement">
-                <Button className="w-full gap-2">
-                  Start Writing <ArrowRight className="w-4 h-4" />
+          <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+            {options.map((option) => (
+              <div
+                key={option.type}
+                className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-card p-5 transition-all duration-200 hover:border-primary/45 hover:shadow-[0_16px_40px_-24px_hsl(var(--primary)/0.35)] sm:p-7"
+              >
+                <div className="space-y-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+                    <option.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-2">
+                    <h2 className="text-xl font-bold md:text-2xl">{option.title}</h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
+                      {option.description}
+                    </p>
+                  </div>
+                  <ul className="space-y-1.5 text-sm text-muted-foreground">
+                    {option.points.map((point) => (
+                      <li key={point} className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Button asChild className="w-full gap-2 font-semibold">
+                  <Link to={`${option.to}${suffix}`}>
+                    Start Writing
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
                 </Button>
-              </Link>
-            </div>
-
-            <div className="bg-card border border-border rounded-lg p-8 card-glow animated-border animate-border-beam">
-              <h3 className="text-xl md:text-2xl font-bold mb-3">Work Experience Review</h3>
-              <p className="text-muted-foreground mb-4 text-sm md:text-md">
-                Share insights about your job and the company culture.
-              </p>
-              <p className="text-sm text-muted-foreground mb-6">
-                Describe your role, work-life balance, learning opportunities, and the overall environment. Help others make informed career choices.
-              </p>
-              <Link to="/write/work">
-                <Button className="w-full gap-2">
-                  Start Writing <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
+              </div>
+            ))}
           </div>
+
+          <p className="text-center text-xs text-muted-foreground">
+            All reviews are checked by an admin before they are published.
+          </p>
         </div>
       </main>
     </div>

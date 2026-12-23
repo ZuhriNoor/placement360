@@ -13,10 +13,14 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -57,8 +61,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         toast.info("Account created! Please check your email to verify.");
         // We don't navigate here, we let the user verify first.
       }
-    } catch (error: any) {
-      toast.error(error.message || "Error signing up");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Error signing up"));
       throw error;
     }
   };
@@ -68,9 +72,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       toast.success("Signed in successfully!");
-      navigate('/'); // Navigate AFTER successful sign-in
-    } catch (error: any) {
-      toast.error(error.message || "Error signing in");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Error signing in"));
       throw error;
     }
   };
@@ -83,8 +86,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
       if (error) throw error;
       // No navigation needed here; Supabase handles the redirect.
-    } catch (error: any) {
-      toast.error(error.message || "Error signing in with Google");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Error signing in with Google"));
       throw error;
     }
   };
@@ -95,8 +98,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (error) throw error;
       toast.success("Signed out successfully");
       navigate("/auth"); // Navigate AFTER successful sign-out
-    } catch (error: any) {
-      toast.error(error.message || "Error signing out");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Error signing out"));
     }
   };
 
@@ -107,8 +110,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
     if (error) throw error;
     toast.success("Password reset email sent! Check your inbox.");
-  } catch (error: any) {
-    toast.error(error.message || "Error sending password reset email");
+  } catch (error: unknown) {
+    toast.error(getErrorMessage(error, "Error sending password reset email"));
     throw error;
   }
 };
